@@ -2,7 +2,7 @@ import { LEAD_STATUSES } from '../constants/leads';
 import { getInitials } from '../utils/leadUtils';
 import Icon from './Icon';
 
-function LeadRow({ lead, onEdit, onDelete, onStatusChange }) {
+function LeadRow({ lead, onEdit, onDelete, onStatusChange, busy }) {
   const avatarColor = (lead.name?.charCodeAt(0) ?? 0) % 5;
 
   return (
@@ -13,19 +13,20 @@ function LeadRow({ lead, onEdit, onDelete, onStatusChange }) {
       <td>
         <label className={`status-badge status-${lead.status.toLowerCase()}`}>
           <span className="badge-dot" />
-          <select aria-label={`Status for ${lead.name}`} value={lead.status} onChange={(event) => onStatusChange(lead.id, event.target.value)}>
+          <select aria-label={`Status for ${lead.name}`} disabled={busy} value={lead.status} onChange={(event) => onStatusChange(lead.id, event.target.value)}>
             {LEAD_STATUSES.map((status) => <option key={status}>{status}</option>)}
           </select>
           <Icon name="chevron" size={13} />
         </label>
       </td>
-      <td><span className="message-cell" title={lead.message}>{lead.message || '—'}</span></td>
-      <td><div className="row-actions"><button className="icon-button row-action" aria-label={`Edit ${lead.name}`} onClick={() => onEdit(lead)}><Icon name="edit" size={16} /></button><button className="icon-button row-action delete-action" aria-label={`Delete ${lead.name}`} onClick={() => onDelete(lead.id)}><Icon name="trash" size={16} /></button></div></td>
+      <td><span className="message-cell" title={lead.message}>{lead.message || '—'}</span>
+        {lead.aiCategory && <details><summary>AI: {lead.aiCategory}</summary><p>{lead.aiSummary}</p><p>Next: {lead.aiNextAction}</p></details>}</td>
+      <td><div className="row-actions"><button className="icon-button row-action" disabled={busy} aria-label={`Edit ${lead.name}`} onClick={() => onEdit(lead)}><Icon name="edit" size={16} /></button><button className="icon-button row-action delete-action" disabled={busy} aria-label={`Delete ${lead.name}`} onClick={() => onDelete(lead.id)}><Icon name="trash" size={16} /></button></div></td>
     </tr>
   );
 }
 
-function LeadTable({ leads, loading, onEdit, onDelete, onStatusChange, onCreate }) {
+function LeadTable({ leads, loading, onEdit, onDelete, onStatusChange, onCreate, busy }) {
   let content;
   if (loading) {
     content = <tr><td className="table-message" colSpan="6">Loading your leads...</td></tr>;
@@ -36,7 +37,7 @@ function LeadTable({ leads, loading, onEdit, onDelete, onStatusChange, onCreate 
       </td></tr>
     );
   } else {
-    content = leads.map((lead) => <LeadRow key={lead.id} lead={lead} onEdit={onEdit} onDelete={onDelete} onStatusChange={onStatusChange} />);
+    content = leads.map((lead) => <LeadRow key={lead.id} busy={busy} lead={lead} onEdit={onEdit} onDelete={onDelete} onStatusChange={onStatusChange} />);
   }
 
   return (
@@ -50,6 +51,7 @@ function LeadTable({ leads, loading, onEdit, onDelete, onStatusChange, onCreate 
 export default function LeadsPanel({
   leads,
   loading,
+  busy,
   counts,
   activeStatus,
   onStatusFilter,
@@ -67,9 +69,9 @@ export default function LeadsPanel({
         <div className="status-tabs" role="tablist" aria-label="Filter by lead status">
           {['All leads', ...LEAD_STATUSES].map((status) => <button key={status} role="tab" aria-selected={activeStatus === status} className={`status-tab ${activeStatus === status ? 'status-tab-active' : ''}`} onClick={() => onStatusFilter(status)}>{status}{status === 'All leads' && <span>{counts.all}</span>}</button>)}
         </div>
-        <label className="search-box"><Icon name="search" size={17} /><input aria-label="Search leads" placeholder="Search leads..." value={query} onChange={(event) => onQueryChange(event.target.value)} /><kbd>⌘ K</kbd></label>
+        <label className="search-box"><Icon name="search" size={17} /><input aria-label="Search leads" placeholder="Search leads by email" value={query} onChange={(event) => onQueryChange(event.target.value)} /><kbd>⌘ K</kbd></label>
       </div>
-      <LeadTable leads={leads} loading={loading} onEdit={onEdit} onDelete={onDelete} onStatusChange={onStatusChange} onCreate={onCreate} />
+      <LeadTable busy={busy} leads={leads} loading={loading} onEdit={onEdit} onDelete={onDelete} onStatusChange={onStatusChange} onCreate={onCreate} />
       <footer className="table-footer"><span>Showing <strong>{leads.length ? 1 : 0}–{leads.length}</strong> of <strong>{leads.length}</strong> leads</span><span className="footer-hint"><span className="footer-live-dot" /> Updated just now</span></footer>
     </section>
   );

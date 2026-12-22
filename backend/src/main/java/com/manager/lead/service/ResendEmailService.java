@@ -28,9 +28,9 @@ public class ResendEmailService {
 	private final String notifyTo;
 
 	public ResendEmailService(
-			@Value("${resend.api-key:}") String apiKey,
-			@Value("${resend.from-email:onboarding@resend.dev}") String fromEmail,
-			@Value("${resend.notify-to:}") String notifyTo) {
+			@Value("${resend.api-key}") String apiKey,
+			@Value("${resend.from-email}") String fromEmail,
+			@Value("${resend.notify-to}") String notifyTo) {
 		this.apiKey = apiKey == null ? "" : apiKey.trim();
 		this.fromEmail = fromEmail;
 		this.notifyTo = notifyTo == null ? "" : notifyTo.trim();
@@ -114,11 +114,11 @@ public class ResendEmailService {
 					.body(body)
 					.retrieve()
 					.body(String.class);
-			log.info("Resend email accepted for to={}: {}", to, response);
+			log.info("Resend email accepted");
 		} catch (RestClientResponseException e) {
-			log.error("Resend API error status={} body={}", e.getStatusCode().value(), e.getResponseBodyAsString());
+			log.warn("Resend API error status={}", e.getStatusCode().value());
 		} catch (Exception e) {
-			log.error("Failed to send Resend email to={}: {}", to, e.getMessage());
+			log.warn("Resend email failed ({})", e.getClass().getSimpleName());
 		}
 	}
 

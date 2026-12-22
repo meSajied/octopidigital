@@ -1,63 +1,26 @@
 package com.manager.lead.config;
-
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
+import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
-
-/**
- * Basic security: form login, CSRF disabled, H2 console permitted.
- */
+import org.springframework.web.cors.*;
+import org.springframework.beans.factory.annotation.Value;
+import java.util.List;
 @Configuration
-@EnableWebSecurity
 public class SecurityConfig {
-
-	@Value("${app.security.username:admin}")
-	private String username;
-
-	@Value("${app.security.password:admin}")
-	private String password;
-
-	@Bean
-	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-		http
-				.csrf(AbstractHttpConfigurer::disable)
-				.headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
-				.authorizeHttpRequests(auth -> auth
-						.requestMatchers("/h2-console/**").permitAll()
-						.requestMatchers("/api/public/**").permitAll()
-						.anyRequest().authenticated()
-				)
-				.formLogin(AbstractHttpConfigurer::disable)
-				.httpBasic(Customizer.withDefaults())
-				.logout(AbstractHttpConfigurer::disable);
-
-		return http.build();
-	}
-
-	@Bean
-	public UserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
-		UserDetails user = User.builder()
-				.username(username)
-				.password(passwordEncoder.encode(password))
-				.roles("ADMIN")
-				.build();
-		return new InMemoryUserDetailsManager(user);
-	}
-
-	@Bean
-	public PasswordEncoder passwordEncoder() {
-		return new BCryptPasswordEncoder();
-	}
+ @Bean SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+  return http.csrf(AbstractHttpConfigurer::disable)
+   .httpBasic(AbstractHttpConfigurer::disable).formLogin(AbstractHttpConfigurer::disable)
+   .logout(AbstractHttpConfigurer::disable).cors(cors -> {})
+   .authorizeHttpRequests(auth -> auth.anyRequest().permitAll()).build();
+ }
+ @Bean CorsConfigurationSource corsConfigurationSource(@Value("${app.frontend.origin}") String origin) {
+  CorsConfiguration c = new CorsConfiguration();
+  c.setAllowedOrigins(List.of(origin));
+  c.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
+  c.setAllowedHeaders(List.of("Content-Type","Accept"));
+  UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+  source.registerCorsConfiguration("/api/**",c);
+  return source;
+ }
 }

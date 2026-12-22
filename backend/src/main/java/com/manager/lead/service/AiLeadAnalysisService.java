@@ -1,7 +1,7 @@
 package com.manager.lead.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.manager.lead.dto.AiAnalysisResult;
 import com.manager.lead.entity.Lead;
 import org.slf4j.Logger;
@@ -28,7 +28,7 @@ public class AiLeadAnalysisService {
 			@Value("${spring.ai.openai.api-key:}") String apiKey) {
 		this.chatClient = chatClientBuilder.build();
 		this.objectMapper = objectMapper;
-		this.apiKeyConfigured = apiKey != null && !apiKey.isBlank();
+		this.apiKeyConfigured = apiKey != null && !apiKey.isBlank() && !apiKey.equals("unused-local-key");
 	}
 
 	public AiAnalysisResult analyze(Lead lead) {
@@ -50,14 +50,10 @@ public class AiLeadAnalysisService {
 
 		String user = """
 				Name: %s
-				Email: %s
-				Phone: %s
 				Company: %s
 				Message: %s
 				""".formatted(
 				nullToEmpty(lead.getName()),
-				nullToEmpty(lead.getEmail()),
-				nullToEmpty(lead.getPhone()),
 				nullToEmpty(lead.getCompany()),
 				nullToEmpty(lead.getMessage())
 		);
@@ -71,7 +67,7 @@ public class AiLeadAnalysisService {
 
 			return parse(content);
 		} catch (Exception e) {
-			log.error("AI analysis failed, falling back to heuristic: {}", e.getMessage());
+			log.warn("AI analysis failed; using heuristic ({})", e.getClass().getSimpleName());
 			return heuristic(lead);
 		}
 	}

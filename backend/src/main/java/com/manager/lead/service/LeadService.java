@@ -9,6 +9,8 @@ import com.manager.lead.exception.ResourceNotFoundException;
 import com.manager.lead.repository.LeadRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 
@@ -57,8 +59,13 @@ public class LeadService {
 		Lead saved = leadRepository.save(lead);
 
 		// Best-effort side effects; failures are logged inside the email service
-		resendEmailService.sendNewLeadNotification(saved);
-		resendEmailService.sendLeadAcknowledgement(saved);
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCommit() {
+				resendEmailService.sendNewLeadNotification(saved);
+				resendEmailService.sendLeadAcknowledgement(saved);
+			}
+		});
 
 		return LeadResponse.from(saved);
 	}
