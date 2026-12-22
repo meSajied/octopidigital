@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lead Management</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #1a2332;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --hot: #ef4444;
+      --warm: #f59e0b;
+      --cold: #64748b;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 1.5rem;
+    }
+    h1 { margin: 0 0 0.25rem; font-size: 1.5rem; }
+    .sub { color: var(--muted); margin-bottom: 1.5rem; font-size: 0.9rem; }
+    .grid { display: grid; gap: 1.25rem; grid-template-columns: 1fr 1.4fr; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; }
+    input, textarea, select {
+      width: 100%;
+      padding: 0.55rem 0.7rem;
+      margin-bottom: 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0d121a;
+      color: var(--text);
+      font: inherit;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      font: inherit;
+      cursor: pointer;
+    }
+    button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.75rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.55rem 0.4rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+    .HOT { background: color-mix(in srgb, var(--hot) 25%, transparent); color: #fca5a5; }
+    .WARM { background: color-mix(in srgb, var(--warm) 25%, transparent); color: #fcd34d; }
+    .COLD { background: color-mix(in srgb, var(--cold) 30%, transparent); color: #cbd5e1; }
+    .status { font-size: 0.75rem; color: var(--muted); }
+    .msg { color: var(--muted); font-size: 0.85rem; margin-top: 0.5rem; }
+    .err { color: #fca5a5; }
+    .ok { color: #86efac; }
+    .actions button { padding: 0.3rem 0.55rem; font-size: 0.75rem; }
+  </style>
+</head>
+<body>
+  <h1>Lead Management</h1>
+  <p class="sub">Create leads, view AI category (Hot / Warm / Cold), and manage status. Authenticated admin API under <code>/api/leads</code>; public intake at <code>/api/public/leads</code>.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h2 style="margin-top:0;font-size:1.1rem">New lead</h2>
+      <form id="leadForm">
+        <label for="name">Name *</label>
+        <input id="name" name="name" required maxlength="120" />
+        <label for="email">Email *</label>
+        <input id="email" name="email" type="email" required maxlength="180" />
+        <label for="phone">Phone</label>
+        <input id="phone" name="phone" maxlength="40" />
+        <label for="company">Company</label>
+        <input id="company" name="company" maxlength="180" />
+        <label for="message">Message</label>
+        <textarea id="message" name="message" maxlength="4000"></textarea>
+        <div class="row">
+          <button type="submit" id="submitBtn">Create lead</button>
+          <button type="button" class="secondary" id="refreshBtn">Refresh list</button>
+        </div>
+        <p class="msg" id="formMsg"></p>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0;font-size:1.1rem">Leads</h2>
+        <select id="statusFilter">
+          <option value="">All statuses</option>
+          <option value="NEW">NEW</option>
+          <option value="CONTACTED">CONTACTED</option>
+          <option value="QUALIFIED">QUALIFIED</option>
+          <option value="CLOSED">CLOSED</option>
+        </select>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>AI</th>
+              <th>Status</th>
+              <th>Summary / next</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="leadBody"></tbody>
+        </table>
+      </div>
+      <p class="msg" id="listMsg"></p>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('leadForm');
+    const formMsg = document.getElementById('formMsg');
+    const listMsg = document.getElementById('listMsg');
+    const leadBody = document.getElementById('leadBody');
+    const statusFilter = document.getElementById('statusFilter');
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+        ...options
+      });
+      if (res.status === 204) return null;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data.message || res.statusText;
+        const fields = data.fieldErrors
+          ? Object.entries(data.fieldErrors).map(([k, v]) => k + ': ' + v).join('; ')
+          : '';
+        throw new Error(fields ? msg + ' — ' + fields : msg);
+      }
+      return data;
+    }
+
+    async function loadLeads() {
+      listMsg.textContent = 'Loading…';
+      try {
+        const q = statusFilter.value ? '?status=' + encodeURIComponent(statusFilter.value) : '';
+        const leads = await api('/api/leads' + q);
+        leadBody.innerHTML = '';
+        if (!leads.length) {
+          listMsg.textContent = 'No leads yet.';
+          return;
+        }
+        listMsg.textContent = leads.length + ' lead(s)';
+        for (const l of leads) {
+          const tr = document.createElement('tr');
+          const cat = (l.aiCategory || '—').toUpperCase();
+          tr.innerHTML = `
+            <td>${l.id}</td>
+            <td>
+              <strong>${esc(l.name)}</strong><br/>
+              <span class="status">${esc(l.email)}</span>
+              ${l.company ? '<br/><span class="status">' + esc(l.company) + '</span>' : ''}
+            </td>
+            <td><span class="badge ${cat}">${cat}</span></td>
+            <td>
+              <select data-id="${l.id}" class="statusSelect">
+                ${['NEW','CONTACTED','QUALIFIED','CLOSED'].map(s =>
+                  `<option value="${s}" ${l.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </td>
+            <td>
+              <div>${esc(l.aiSummary || '')}</div>
+              <div class="status">${esc(l.aiNextAction || '')}</div>
+            </td>
+            <td class="actions">
+              <button type="button" class="secondary reanalyze" data-id="${l.id}">Re-AI</button>
+              <button type="button" class="secondary delete" data-id="${l.id}">Delete</button>
+            </td>`;
+          leadBody.appendChild(tr);
+        }
+        leadBody.querySelectorAll('.statusSelect').forEach(sel => {
+          sel.addEventListener('change', async () => {
+            try {
+              await api('/api/leads/' + sel.dataset.id + '/status', {
+                method: 'PATCH',
+                body: JSON.stringify({ status: sel.value })
+              });
+              listMsg.textContent = 'Status updated.';
+              listMsg.className = 'msg ok';
+            } catch (e) {
+              listMsg.textContent = e.message;
+              listMsg.className = 'msg err';
+              loadLeads();
+            }
+          });
+        });
+        leadBody.querySelectorAll('.delete').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('Delete lead #' + btn.dataset.id + '?')) return;
+            try {
+              await api('/api/leads/' + btn.dataset.id, { method: 'DELETE' });
+              loadLeads();
+            } catch (e) {
+              listMsg.textContent = e.message;
+              listMsg.className = 'msg err';
+            }
+          });
+        });
+        leadBody.querySelectorAll('.reanalyze').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            try {
+              await api('/api/leads/' + btn.dataset.id + '/reanalyze', { method: 'POST' });
+              loadLeads();
+            } catch (e) {
+              listMsg.textContent = e.message;
+              listMsg.className = 'msg err';
+            }
+          });
+        });
+      } catch (e) {
+        listMsg.textContent = e.message + ' (login required for list — use form login or Basic auth)';
+        listMsg.className = 'msg err';
+      }
+    }
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      formMsg.textContent = '';
+      formMsg.className = 'msg';
+      const payload = {
+        name: form.name.value,
+        email: form.email.value,
+        phone: form.phone.value || null,
+        company: form.company.value || null,
+        message: form.message.value || null
+      };
+      document.getElementById('submitBtn').disabled = true;
+      try {
+        // Public intake so create works without prior login for demos
+        const created = await api('/api/public/leads', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        formMsg.textContent = 'Created lead #' + created.id + ' — AI: ' + (created.aiCategory || 'n/a');
+        formMsg.className = 'msg ok';
+        form.reset();
+        loadLeads();
+      } catch (e) {
+        formMsg.textContent = e.message;
+        formMsg.className = 'msg err';
+      } finally {
+        document.getElementById('submitBtn').disabled = false;
+      }
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', loadLeads);
+    statusFilter.addEventListener('change', loadLeads);
+    loadLeads();
+
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>

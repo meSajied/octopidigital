@@ -1,0 +1,49 @@
+{
+  "leads": [
+    {
+      "id": "L-1001",
+      "name": "Alice Nguyen",
+      "email": "alice.nguyen@example.com",
+      "phone": "+1 (415) 555-0142",
+      "company": "Northwind Trading",
+      "status": "New",
+      "message": "Interested in our enterprise plan. Wants a demo next week."
+    },
+    {
+      "id": "L-1002",
+      "name": "Marcus Reid",
+      "email": "m.reid@example.com",
+      "phone": "+1 (212) 555-0198",
+      "company": "Reid & Associates",
+      "status": "Contacted",
+      "message": "Had a call about pricing tiers. Follow-up scheduled for Thursday."
+    },
+    {
+      "id": "L-1003",
+      "name": "Priya Sharma",
+      "email": "priya.sharma@example.com",
+      "phone": "+44 20 7946 0958",
+      "company": "Meridian Solutions",
+      "status": "Qualified",
+      "message": "Budget approved. Needs integration with their existing CRM."
+    },
+    {
+      "id": "L-1004",
+      "name": "Tomás García",
+      "email": "tomas.garcia@example.com",
+      "phone": "+34 91 123 4567",
+      "company": "Iberia Logistics",
+      "status": "New",
+      "message": "Inbound lead from website contact form. Requested a quote."
+    },
+    {
+      "id": "L-1005",
+      "name": "Sophie Martin",
+      "email": "sophie.martin@example.com",
+      "phone": "+33 1 42 68 10 10",
+      "company": "Paris Tech",
+      "status": "Closed",
+      "message": "Signed a 1-year contract. Onboarding in progress."
+    }
+  ]
+}
