@@ -21,18 +21,19 @@ frontend/  React and Vite web application
 
 - Java 25
 - Node.js with npm
-- An OpenAI API key (optional)
-- A Resend API key and verified sender/domain (optional)
+- `OPENAI_API_KEY` set to a valid key or `unused-local-key` for backend startup
+- `RESEND_API_KEY` set to a valid key or an empty string to disable email locally
+- `VITE_API_BASE_URL` set in `frontend/.env.local`
 
-The backend Gradle wrapper is included, so a separate Gradle installation is not required.
+Valid OpenAI and Resend credentials are optional for running the app; they enable the external integrations. The corresponding environment variables still need to resolve for the current backend configuration, as described below.
 
 ## Environment variables
 
 | Variable | Required | Default | Purpose |
 |---|---|---|---|
-| `VITE_API_BASE_URL` | Yes for the frontend | None | Backend base URL, such as `http://localhost:7959` |
-| `OPENAI_API_KEY` | No | None | Enables OpenAI lead analysis using `gpt-4o-mini` |
-| `RESEND_API_KEY` | No | None | Enables Resend email notifications |
+| `VITE_API_BASE_URL` | Yes | None | Backend base URL, such as `http://localhost:7959` |
+| `OPENAI_API_KEY` | Yes for backend startup | None | OpenAI key for `gpt-4o-mini` analysis; set it to a valid key or `unused-local-key` to use the local heuristic fallback |
+| `RESEND_API_KEY` | Yes for backend startup | None | Resend API key; set to an empty string to disable email locally |
 | `RESEND_FROM_EMAIL` | No | `onboarding@resend.dev` | Sender address for Resend emails |
 | `RESEND_NOTIFY_TO` | No | `sajiedshahyousuf@gmail.com` | Internal recipient for new-lead notifications |
 | `FRONTEND_ORIGIN` | No | `http://localhost:5173` | Allowed CORS origin for the frontend |
@@ -43,7 +44,17 @@ Create `frontend/.env.local` for local frontend configuration:
 VITE_API_BASE_URL=http://localhost:7959
 ```
 
-Set backend variables in your shell before starting the backend. For example:
+Set backend variables in your shell before starting the backend. For local development without external integrations:
+
+```bash
+export OPENAI_API_KEY="unused-local-key"
+export RESEND_API_KEY=""
+export RESEND_FROM_EMAIL="onboarding@resend.dev"
+export RESEND_NOTIFY_TO="sales@example.com"
+export FRONTEND_ORIGIN="http://localhost:5173"
+```
+
+For AI and email delivery, replace the OpenAI and Resend placeholders with valid credentials:
 
 ```bash
 export OPENAI_API_KEY="your-openai-key"
@@ -53,7 +64,7 @@ export RESEND_NOTIFY_TO="sales@example.com"
 export FRONTEND_ORIGIN="http://localhost:5173"
 ```
 
-If `OPENAI_API_KEY` is absent or invalid, the backend uses a local heuristic classifier. If `RESEND_API_KEY` or `RESEND_NOTIFY_TO` is absent, email sending is skipped. Email and AI failures do not prevent lead creation.
+The `OPENAI_API_KEY` and `RESEND_API_KEY` variables must be present for the backend's current configuration to start: set `OPENAI_API_KEY=unused-local-key` and `RESEND_API_KEY=""` to disable those integrations locally. If the OpenAI key is invalid or unavailable, the backend uses a local heuristic classifier. If the Resend key or notify recipient is missing, email sending is skipped. Email and AI failures do not prevent lead creation.
 
 ## Run locally
 
@@ -137,6 +148,7 @@ npm run build
 
 - The API security configuration currently permits all requests; there is no authentication or authorization layer.
 - H2 uses a file-backed database under `backend/data/leaddb`. It is suitable for local development and simple deployments, not horizontal scaling or production-grade concurrent workloads.
+- The backend startup configuration requires `OPENAI_API_KEY` and `RESEND_API_KEY` to be resolved. Use `unused-local-key` for OpenAI and an empty Resend key to disable the integrations locally.
 - OpenAI and Resend integrations require network access and valid credentials. Missing or failed integrations fall back gracefully where implemented.
 - Resend may reject unverified sender addresses or recipient domains; use a verified sender and recipient configuration for real email delivery.
 - `VITE_API_BASE_URL` is baked into the frontend at build time. Restart the Vite dev server after changing `frontend/.env.local`.
